@@ -1,16 +1,20 @@
 {
   "rules": {
     "reposicao": {
-      ".read": "auth != null",
-      "itens": {
-        ".write": "auth != null && !newData.exists()",
-        "$codigo": {
-          ".write": "auth != null",
-          ".validate": "$codigo.matches(/^[0-9]{3,7}$/) && newData.hasChildren(['q', 'por', 'em'])",
-          "q": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999 && newData.val() % 1 === 0" },
-          "por": { ".validate": "newData.isString() && newData.val().length <= 40" },
-          "em": { ".validate": "newData.isNumber()" },
-          "$outro": { ".validate": false }
+      "lojas": {
+        "$loja": {
+          ".read": "auth != null && ($loja === 'shopping' || $loja === '16-de-maio' || $loja === 'aroma-rosa')",
+          "itens": {
+            ".write": "auth != null && !newData.exists() && ($loja === 'shopping' || $loja === '16-de-maio' || $loja === 'aroma-rosa')",
+            "$codigo": {
+              ".write": "auth != null && ($loja === 'shopping' || $loja === '16-de-maio' || $loja === 'aroma-rosa')",
+              ".validate": "$codigo.matches(/^[0-9]{3,7}$/) && newData.hasChildren(['q', 'por', 'em'])",
+              "q": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+              "por": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "em": { ".validate": "newData.isNumber()" },
+              "$outro": { ".validate": false }
+            }
+          }
         }
       }
     }
