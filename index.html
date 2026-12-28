@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: ferramenta de balcão para consulta e pedido de reposição
-   IDEA a gôndola da loja: produtos lado a lado, cada um com sua etiqueta de preço e um contador de reposição
+   IDEA a gôndola da loja: produtos lado a lado, cada um com o ciclo em que aparece e um botão de reposição
    PICTURE a própria grade de produtos com miniaturas, aberta logo abaixo da barra de busca
    COLOUR branco, tinta #1a1714, ameixa #7a1f4b para ações, vermelho #c62828 só para promoção
    TYPE Manrope 800 nos títulos + Manrope 400/600 no texto
@@ -78,6 +78,16 @@ img[data-f]:not([src]){visibility:hidden}
 .st{display:flex;align-items:center;width:100%;height:40px;border-radius:10px;background:var(--accSoft);overflow:hidden}
 .st button{width:44px;height:40px;border:0;background:none;font-size:22px;font-weight:700;color:var(--acc)}
 .st span{flex:1;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.ci{font-size:12px;color:var(--mut);line-height:1.3}
+.qty{flex-direction:column;align-items:stretch;margin-top:auto;padding-top:8px}
+.inq{font-size:13px;font-weight:700;color:var(--acc);text-align:center}
+#dlgQtd{width:min(440px,calc(100% - 24px))}
+.qprod{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.qprod b{font-size:16px;line-height:1.3}.qprod span{font-size:13px;color:var(--mut)}
+.dup{background:var(--warnBg);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;margin:0 0 12px}
+.qbig{gap:8px}.qbig button{width:52px;height:52px;font-size:24px;border-radius:12px}
+.qbig input{flex:1;width:auto;height:52px;font-size:24px;border-radius:12px}
+.qbtns{display:flex;gap:10px;margin-top:6px}.qbtns button{flex:1}
 .more{display:block;margin:20px auto;height:44px;padding:0 24px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
 .empty{padding:40px 16px;text-align:center;color:var(--mut)}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:18px;width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px)}
@@ -133,6 +143,7 @@ dialog::backdrop{background:rgba(10,6,10,.55)}
 .det .big{max-width:260px;margin:0 auto;width:100%}
 dialog{width:100%;max-width:100%;max-height:100%;height:100%;border-radius:0;margin:0}
 #rep,#dlgLoja{width:100%}
+#dlgQtd{width:calc(100% - 24px);height:fit-content;max-height:calc(100% - 24px);border-radius:18px;margin:auto}
 .ri{grid-template-columns:48px minmax(0,1fr)}
 .ri img,.ri .ni{width:48px;height:48px}
 .rq{grid-column:1/-1;justify-content:flex-end}
@@ -153,17 +164,15 @@ dialog{width:100%;max-width:100%;max-height:100%;height:100%;border-radius:0;mar
     <button class="btnRep" id="openRep" type="button" aria-label="Abrir lista de reposição"><span>Reposição</span><b id="cnt">0</b></button>
   </div>
   <div class="filters" role="group" aria-label="Filtros">
+    <select id="fCic" aria-label="Ciclo"><option value="">Todos os ciclos</option></select>
     <select id="fCat" aria-label="Categoria"><option value="">Todas as categorias</option></select>
     <select id="fLin" aria-label="Linha"><option value="">Todas as linhas</option></select>
     <select id="fTp" aria-label="Tipo"><option value="">Todos os tipos</option></select>
     <select id="fTag" aria-label="Destaque"><option value="">Todos os destaques</option></select>
-    <button class="chip" id="fPromo" type="button" aria-pressed="false">Em promoção</button>
     <button class="chip" id="fSel" type="button" aria-pressed="false">Na reposição</button>
     <select id="ord" aria-label="Ordenar">
       <option value="pg">Ordem da revista</option>
       <option value="nm">Nome A–Z</option>
-      <option value="pa">Menor preço</option>
-      <option value="pd">Maior preço</option>
       <option value="cd">Código</option>
     </select>
   </div>
@@ -212,6 +221,18 @@ dialog{width:100%;max-width:100%;max-height:100%;height:100%;border-radius:0;mar
   </div>
 </dialog>
 
+<dialog id="dlgQtd" aria-labelledby="qT">
+  <div class="dh"><h2 id="qT">Repor</h2><button class="x" type="button" data-close aria-label="Fechar">×</button></div>
+  <div class="db">
+    <div class="qprod" id="qProd"></div>
+    <p class="dup" id="qDup" hidden></p>
+    <label class="fld" for="qN" id="qLbl">Quantidade</label>
+    <div class="rq qbig"><button type="button" id="qMinus" aria-label="Diminuir">−</button><input id="qN" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="qPlus" aria-label="Aumentar">+</button></div>
+    <p class="err" id="qErr"></p>
+    <div class="qbtns"><button class="b2" type="button" data-close>Cancelar</button><button class="b1" id="qOk" type="button">Adicionar</button></div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="config.js"></script>
@@ -225,14 +246,19 @@ dialog{width:100%;max-width:100%;max-height:100%;height:100%;border-radius:0;mar
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
-const money=v=>v==null?'':BRL.format(v);
 const PAGE=48;
 let CAT=[],META={},BY={},FOTOS={},view=[],shown=0,pendingAdd=null;
 const LOJAS=[{k:'shopping',n:'Shopping'},{k:'16-de-maio',n:'16 de Maio'},{k:'aroma-rosa',n:'Aroma Rosa'}];
 const lojaNome=k=>(LOJAS.find(l=>l.k===k)||{}).n||'';
 const foto=k=>k&&FOTOS[k]?` src="${FOTOS[k]}"`:'';
-const F={q:'',cat:'',lin:'',tp:'',tag:'',promo:false,sel:false,ord:'pg'};
+const F={q:'',cic:'',cat:'',lin:'',tp:'',tag:'',sel:false,ord:'pg'};
+/* ciclos: ['01/2027','19/2026'] -> "Ciclos 19/26 · 01/27" */
+function ciTxt(ci,longo){
+  const by={};(ci||[]).forEach(c=>{const [n,a]=String(c).split('/');(by[a]=by[a]||[]).push(n)});
+  const anos=Object.keys(by).sort();if(!anos.length)return'';
+  const parts=anos.map(a=>by[a].sort().join(', ')+'/'+(longo?a:a.slice(-2)));
+  return ((ci||[]).length>1?'Ciclos ':'Ciclo ')+parts.join(' · ');
+}
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let toastT=null;
@@ -280,18 +306,19 @@ const Store={mode:'local',items:{},subs:[],ref:null,ready:false,loja:'',authed:f
     firebase.auth().onAuthStateChanged(u=>{if(u&&!this.authed){this.authed=true;this.attach()}});
     firebase.auth().signInAnonymously().catch(e=>{console.error(e);setConn('off','Login anônimo desativado no Firebase (veja o README)')});
   },
-  stamp(q){return{q:q,por:nomeAtual()||'—',em:Date.now()}},
+  stamp(q,em){return{q:q,por:nomeAtual()||'—',em:(typeof em==='number'&&em>0)?em:Date.now()}},
   add(c,d){
-    if(this.mode==='local'){if(!this.loja){toast('Escolha a loja primeiro');return}const q=Math.max(0,Math.min(9999,this.qty(c)+d));if(q)this.items[c]=this.stamp(q);else delete this.items[c];this.saveLocal();this.emit();return}
+    if(this.mode==='local'){if(!this.loja){toast('Escolha a loja primeiro');return}const cur=this.items[c];const q=Math.max(0,Math.min(9999,this.qty(c)+d));if(q)this.items[c]=this.stamp(q,cur&&cur.em);else delete this.items[c];this.saveLocal();this.emit();return}
     if(!this.ref){toast(this.loja?'Aguarde conectar…':'Escolha a loja primeiro');return}
     const self=this;
-    this.ref.child(c).transaction(cur=>{const q=Math.max(0,Math.min(9999,((cur&&cur.q)||0)+d));return q?self.stamp(q):null}).catch(e=>{console.error(e);toast('Não foi possível salvar')});
+    this.ref.child(c).transaction(cur=>{const q=Math.max(0,Math.min(9999,((cur&&cur.q)||0)+d));return q?self.stamp(q,cur&&cur.em):null}).catch(e=>{console.error(e);toast('Não foi possível salvar')});
   },
   set(c,q){
     q=Math.max(0,Math.min(9999,Math.floor(Number(q)||0)));
-    if(this.mode==='local'){if(!this.loja){toast('Escolha a loja primeiro');return}if(q)this.items[c]=this.stamp(q);else delete this.items[c];this.saveLocal();this.emit();return}
+    const cur=this.items[c];
+    if(this.mode==='local'){if(!this.loja){toast('Escolha a loja primeiro');return}if(q)this.items[c]=this.stamp(q,cur&&cur.em);else delete this.items[c];this.saveLocal();this.emit();return}
     if(!this.ref){toast(this.loja?'Aguarde conectar…':'Escolha a loja primeiro');return}
-    (q?this.ref.child(c).set(this.stamp(q)):this.ref.child(c).remove()).catch(e=>{console.error(e);toast('Não foi possível salvar')});
+    (q?this.ref.child(c).set(this.stamp(q,cur&&cur.em)):this.ref.child(c).remove()).catch(e=>{console.error(e);toast('Não foi possível salvar')});
   },
   clear(){
     if(this.mode==='local'){this.items={};this.saveLocal();this.emit();return}
@@ -313,8 +340,10 @@ function fillLinhas(){
 function boot(data){
   META=data.meta||{};CAT=data.itens||[];
   CAT.forEach((it,i)=>{it._i=i;it._k=norm([it.c,it.n,it.v,it.t,it.l,it.cat,it.sub,it.d,it.tg,it.ean].join(' '));BY[it.c]=it});
-  $('#ciclo').textContent='Ciclo '+(META.ciclo||'');
-  document.title='Catálogo '+(META.ciclo||'')+' e Reposição';
+  $('#ciclo').textContent='Ciclos '+(META.ciclo||'');
+  document.title='Catálogo e Reposição';
+  const cics=META.ciclos||[...new Set(CAT.flatMap(i=>i.ci||[]))];
+  $('#fCic').insertAdjacentHTML('beforeend',cics.map(c=>`<option value="${esc(c)}">Ciclo ${esc(c)}</option>`).join(''));
   opt($('#fCat'),[...new Set(CAT.map(i=>i.cat).filter(Boolean))]);
   opt($('#fTp'),[...new Set(CAT.map(i=>i.tp).filter(Boolean))]);
   const tags=new Set();CAT.forEach(i=>(i.tg||'').split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>tags.add(t)));
@@ -324,19 +353,17 @@ function boot(data){
 function apply(){
   const terms=norm(F.q).split(/\s+/).filter(Boolean);
   view=CAT.filter(i=>{
+    if(F.cic&&!(i.ci||[]).includes(F.cic))return false;
     if(F.cat&&i.cat!==F.cat)return false;
     if(F.lin&&i.l!==F.lin)return false;
     if(F.tp&&i.tp!==F.tp)return false;
     if(F.tag&&!(i.tg||'').split(',').map(t=>t.trim()).includes(F.tag))return false;
-    if(F.promo&&!(i.pd>0))return false;
     if(F.sel&&!Store.qty(i.c))return false;
     for(const t of terms)if(!i._k.includes(t))return false;
     return true;
   });
   const o=F.ord;
   if(o==='nm')view.sort((a,b)=>a.n.localeCompare(b.n,'pt')||a.v.localeCompare(b.v,'pt'));
-  else if(o==='pa')view.sort((a,b)=>(a.p??1e9)-(b.p??1e9));
-  else if(o==='pd')view.sort((a,b)=>(b.p??-1)-(a.p??-1));
   else if(o==='cd')view.sort((a,b)=>Number(a.c)-Number(b.c));
   else view.sort((a,b)=>a._i-b._i);
   shown=0;$('#grid').innerHTML='';more();
@@ -345,12 +372,10 @@ function apply(){
 }
 function qtyHTML(c){
   const q=Store.qty(c);
-  return q?`<div class="st"><button type="button" data-a="-" data-c="${c}" aria-label="Diminuir">−</button><span>${q}</span><button type="button" data-a="+" data-c="${c}" aria-label="Aumentar">+</button></div>`
-          :`<button class="add" type="button" data-a="+" data-c="${c}">+ Repor</button>`;
+  return (q?`<div class="inq">No carrinho: ${q}</div>`:'')+`<button class="add" type="button" data-add="${c}">+ Repor</button>`;
 }
 function badges(i){
   const b=[];
-  if(i.pd&&i.p){b.push(`<span class="bd p">-${Math.round((1-i.p/i.pd)*100)}%</span>`)}
   const tg=(i.tg||'').split(',').map(t=>t.trim()).filter(Boolean);
   if(tg.length)b.push(`<span class="bd">${esc(tg[0])}</span>`);
   return b.length?`<div class="badges">${b.join('')}</div>`:'';
@@ -358,12 +383,12 @@ function badges(i){
 function sub(i){return [i.v,i.t].filter(Boolean).join(' · ')}
 function cardHTML(i){
   const img=i.img?`<img data-f="${esc(i.img)}"${foto(i.img)} alt="" decoding="async" width="220" height="220">`:`<span class="noimg">Sem foto</span>`;
-  const pr=i.p!=null?`<div class="pr${i.pd?' promo':''}"><b>${money(i.p)}</b>${i.pd?`<s>${money(i.pd)}</s>`:''}</div>`:`<div class="pr"><span class="cd">Preço não informado</span></div>`;
   return `<article class="card${Store.qty(i.c)?' sel':''}" data-c="${i.c}">
     <button class="ph" type="button" data-open="${i.c}" aria-label="Ver detalhes de ${esc(i.n)}">${img}</button>${badges(i)}
     <div class="cb"><button class="nm" type="button" data-open="${i.c}">${esc(i.n)}</button>
     <div class="vr">${esc(sub(i))}</div>
-    <div class="cd">Cód. ${i.c}${i.pts!=null?` · ${i.pts} pt${i.pts===1?'':'s'}`:''}</div>${pr}
+    <div class="cd">Cód. ${i.c}${i.pts!=null?` · ${i.pts} pt${i.pts===1?'':'s'}`:''}</div>
+    <div class="ci">${esc(ciTxt(i.ci))}</div>
     <div class="qty" data-q="${i.c}">${qtyHTML(i.c)}</div></div></article>`;
 }
 function more(){
@@ -385,10 +410,9 @@ function openDet(c){
   const i=BY[c];if(!i)return;detC=c;
   $('#detT').textContent='Cód. '+i.c;
   const img=i.img?`<img data-f="${esc(i.img)}"${foto(i.img)} alt="${esc(i.n)}">`:`<span class="noimg">Sem foto</span>`;
-  const kv=[['Variante',i.v],['Tamanho',i.t],['Tipo',i.tp],['Categoria',[i.cat,i.sub].filter(Boolean).join(' / ')],['Linha',i.l],['Pontos',i.pts!=null?i.pts+(i.pts===1?' pt':' pts'):''],['Destaques',i.tg],['Cód. de barras',i.ean||'não informado na revista'],['Página da revista',i.pg]].filter(r=>r[1]);
-  const pr=i.p!=null?`<div class="big-pr${i.pd?' promo':''}">${money(i.p)}</div>${i.pd?`<div class="cd">de <s>${money(i.pd)}</s> · ${Math.round((1-i.p/i.pd)*100)}% off</div>`:''}`:'<div class="cd">Preço não informado</div>';
+  const kv=[['Variante',i.v],['Tamanho',i.t],['Tipo',i.tp],['Categoria',[i.cat,i.sub].filter(Boolean).join(' / ')],['Linha',i.l],['Pontos',i.pts!=null?i.pts+(i.pts===1?' pt':' pts'):''],['Destaques',i.tg],['Revistas',ciTxt(i.ci,true)],['Páginas',i.pg],['Cód. de barras',i.ean||'não informado na revista']].filter(r=>r[1]);
   $('#detB').innerHTML=`<div class="det"><div class="big">${img}</div><div>
-    <h3>${esc(i.n)}</h3>${pr}
+    <h3>${esc(i.n)}</h3>
     <dl class="kv">${kv.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
     ${i.d?`<div class="txt"><b>Descrição</b>${bullets(i.d)}</div>`:''}
     ${i.tx?`<p class="txt">${esc(i.tx)}</p>`:''}
@@ -402,7 +426,7 @@ function renderDetQty(){const q=$('#detQ');if(q&&detC)q.innerHTML=qtyHTML(detC)}
 /* ---------- Lista de reposição ---------- */
 function repRows(){
   return Object.entries(Store.items).map(([c,v])=>({c,q:v.q,por:v.por,em:v.em,i:BY[c]||{c,n:'Produto fora do catálogo',v:'',t:'',cat:'',img:''}}))
-    .sort((a,b)=>(a.i.cat||'').localeCompare(b.i.cat||'','pt')||(a.i.n||'').localeCompare(b.i.n||'','pt')||(a.i.v||'').localeCompare(b.i.v||'','pt'));
+    .sort((a,b)=>((a.em||0)-(b.em||0))||String(a.c).localeCompare(String(b.c)));  /* ordem em que foram adicionados */
 }
 function renderRep(){
   const rows=repRows();
@@ -431,7 +455,7 @@ async function gerarPdf(){
     const quem=nomeAtual();const loja=lojaNome(Store.loja);const W=doc.internal.pageSize.getWidth();
     doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(latin('Reposição - Loja '+loja),14,16);
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);
-    doc.text(latin(`Solicitante: ${quem||'-'}  |  Gerado em ${dt}  |  Catálogo ciclo ${META.ciclo||''}`),14,22);
+    doc.text(latin(`Solicitante: ${quem||'-'}  |  Gerado em ${dt}  |  Catálogo: ciclos ${META.ciclo||''}`),14,22);
     const u=rows.reduce((a,r)=>a+r.q,0);
     doc.text(latin(`${rows.length} produto${rows.length===1?'':'s'}  |  ${u} unidade${u===1?'':'s'}`),14,27);
     doc.setTextColor(0);
@@ -465,6 +489,34 @@ function download(){
   a.href=url;a.download=pdfName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
+/* ---------- Quantidade ao repor (com aviso de produto já no carrinho) ---------- */
+let qC=null;
+function abrirQtd(c){
+  const i=BY[c]||{c,n:'Produto fora do catálogo',v:'',t:''};qC=c;
+  const q=Store.qty(c);
+  $('#qProd').innerHTML=`<b>${esc(i.n)}</b>${sub(i)?`<span>${esc(sub(i))}</span>`:''}<span>Cód. ${esc(c)}</span>`;
+  const dup=$('#qDup');
+  if(q){dup.hidden=false;dup.innerHTML=`Esse produto já está no carrinho (<b>${q}</b> ${q===1?'unidade':'unidades'}). Tem certeza que deseja incluí-lo novamente?`;$('#qLbl').textContent='Quantidade a acrescentar';$('#qOk').textContent='Sim, incluir';$('#qT').textContent='Produto já no carrinho'}
+  else{dup.hidden=true;$('#qLbl').textContent='Quantidade';$('#qOk').textContent='Adicionar';$('#qT').textContent='Repor'}
+  $('#qN').value='1';$('#qErr').textContent='';
+  const d=$('#dlgQtd');if(!d.open)d.showModal();
+  setTimeout(()=>{const n=$('#qN');try{n.focus();n.select()}catch(e){}},30);
+}
+function qVal(){return Math.floor(Number(String($('#qN').value).replace(',','.')))}
+function confirmarQtd(){
+  const n=qVal();
+  if(!(n>=1&&n<=9999)){$('#qErr').textContent='Digite uma quantidade de 1 a 9999.';$('#qN').focus();return}
+  const c=qC,antes=Store.qty(c);
+  if(antes+n>9999){$('#qErr').textContent=`O total passaria de 9999 (já tem ${antes} no carrinho).`;return}
+  $('#dlgQtd').close();Store.add(c,n);hidePdf();
+  toast(antes?`Incluído: +${n} (total ${antes+n})`:`Adicionado à reposição: ${n} ${n===1?'unidade':'unidades'}`);
+}
+$('#qOk').addEventListener('click',confirmarQtd);
+$('#qN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmarQtd()}});
+$('#qN').addEventListener('input',()=>{$('#qErr').textContent=''});
+$('#qMinus').addEventListener('click',()=>{const n=qVal()||1;$('#qN').value=String(Math.max(1,n-1))});
+$('#qPlus').addEventListener('click',()=>{const n=qVal()||0;$('#qN').value=String(Math.min(9999,n+1))});
+
 /* ---------- Eventos ---------- */
 let lojaSel='';
 function renderLojas(){$('#lojas').innerHTML=LOJAS.map(l=>`<button type="button" data-loja="${l.k}" aria-pressed="${l.k===lojaSel}">${esc(l.n)}</button>`).join('')}
@@ -477,7 +529,9 @@ function mostrarLoja(){$('#lojaNome').textContent=Store.loja?lojaNome(Store.loja
 function pedirNome(cb){if(nomeAtual()&&Store.loja){cb();return}pendingAdd=cb;abrirLoja(true)}
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]');
-  if(a){const c=a.dataset.c,d=a.dataset.a==='+'?1:-1;if(d>0&&!Store.qty(c))pedirNome(()=>{Store.add(c,1);toast('Adicionado à reposição')});else Store.add(c,d);hidePdf();return}
+  const ad=e.target.closest('[data-add]');
+  if(ad){const c=ad.dataset.add;pedirNome(()=>abrirQtd(c));return}
+  if(a){const c=a.dataset.c,d=a.dataset.a==='+'?1:-1;Store.add(c,d);hidePdf();return}
   const o=e.target.closest('[data-open]');if(o){openDet(o.dataset.open);return}
   const del=e.target.closest('[data-del]');if(del){Store.set(del.dataset.del,0);hidePdf();return}
   const cl=e.target.closest('[data-close]');if(cl){cl.closest('dialog').close();return}
@@ -503,12 +557,12 @@ $('#nome').addEventListener('change',e=>{LS.set('repo_nome',e.target.value.trim(
 let qT=null;
 $('#q').addEventListener('input',e=>{F.q=e.target.value;$('#sbox').classList.toggle('has',!!F.q);clearTimeout(qT);qT=setTimeout(apply,140)});
 $('#qx').addEventListener('click',()=>{$('#q').value='';F.q='';$('#sbox').classList.remove('has');apply();$('#q').focus()});
+$('#fCic').addEventListener('change',e=>{F.cic=e.target.value;apply()});
 $('#fCat').addEventListener('change',e=>{F.cat=e.target.value;fillLinhas();apply()});
 $('#fLin').addEventListener('change',e=>{F.lin=e.target.value;apply()});
 $('#fTp').addEventListener('change',e=>{F.tp=e.target.value;apply()});
 $('#fTag').addEventListener('change',e=>{F.tag=e.target.value;apply()});
 $('#ord').addEventListener('change',e=>{F.ord=e.target.value;apply()});
-$('#fPromo').addEventListener('click',e=>{F.promo=!F.promo;e.currentTarget.setAttribute('aria-pressed',F.promo);apply()});
 $('#fSel').addEventListener('click',e=>{F.sel=!F.sel;e.currentTarget.setAttribute('aria-pressed',F.sel);apply()});
 $('#more').addEventListener('click',more);
 $('#openRep').addEventListener('click',openRep);

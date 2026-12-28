@@ -1,11 +1,11 @@
-# Catálogo e Reposição (ciclo 15/2026)
+# Catálogo e Reposição (ciclos 15, 18 e 19/2026 · 01/2027)
 
 App web para consultar o catálogo da revista e montar a lista de reposição da loja. Funciona no celular (Android e iPhone) e no computador. Não precisa de servidor: roda no GitHub Pages.
 
-- **Consulta:** 1.010 códigos com miniatura, preço, preço "de" (promoção), pontos, variante, tamanho, linha, descrição e página da revista. Busca por nome ou código e funciona sem acento.
-- **Filtros:** categoria, linha, tipo, destaque, em promoção e "na reposição". Dá para ordenar por ordem da revista, nome, preço ou código.
+- **Consulta:** 1.291 códigos de todas as revistas carregadas (os ciclos anteriores não se perdem), com miniatura, pontos, variante, tamanho, linha, descrição, ciclos em que o produto aparece e páginas de cada revista. Não mostra preços. Busca por nome ou código e funciona sem acento.
+- **Filtros:** ciclo, categoria, linha, tipo, destaque e "na reposição". Dá para ordenar por ordem da revista (a mais recente primeiro), nome ou código.
 - **Lojas:** cada loja (Shopping, 16 de Maio, Aroma Rosa) tem sua própria lista de reposição. O aparelho lembra a loja e o solicitante; para trocar, toque no botão **Loja** no topo.
-- **Reposição:** toque em **+ Repor** e ajuste a quantidade. A lista da loja fica compartilhada entre todos os aparelhos, com o nome de quem alterou por último.
+- **Reposição:** toque em **+ Repor** e digite a quantidade. Se o produto já estiver no carrinho, o app avisa e pergunta se deseja incluir de novo (a quantidade é somada). A lista fica na ordem em que os produtos foram adicionados e é compartilhada entre todos os aparelhos da loja, com o nome de quem alterou por último.
 - **Relatório:** gera um PDF com loja, solicitante, data e as colunas Foto, Código, Qtd e Produto. Envia direto pelo WhatsApp (no celular) ou baixa o arquivo.
 
 ## Arquivos
@@ -57,7 +57,7 @@ Recarregue o app. O aviso amarelo some e aparece "Lista compartilhada: online" c
 ## Uso no dia a dia
 
 1. Na primeira vez o app pergunta a **loja** e o **solicitante**. Depois, procure o produto e toque em **+ Repor**.
-2. Ajuste as quantidades com **−** e **+**, ou digite o número dentro de **Reposição**.
+2. Digite a quantidade e toque em **Adicionar**. Para corrigir depois, use **−**, **+** ou digite o número dentro de **Reposição**.
 3. Em **Reposição**, toque em **Gerar PDF** e depois em **Enviar pelo WhatsApp**. No computador, use **Baixar PDF** e anexe o arquivo no WhatsApp Web.
 4. Depois de enviar o pedido, toque em **Limpar lista**. Isso apaga só a lista daquela loja, para todos que usam essa loja.
 
@@ -73,5 +73,5 @@ A configuração do Firebase fica visível no código, o que é normal em apps w
 - **Fotos:** as miniaturas foram recortadas das fotos da revista.
   - Nas embalagens de presente (pág. 5), a foto é um recorte da foto em grupo.
   - Nos produtos de cor (bases, batons), a foto é a do produto e não a do tom.
-  - 5 itens estão sem foto porque a pág. 29 da revista veio com defeito no PDF: 16872, 76425, 171353, 242526 e 242220.
-- **Novo ciclo:** basta trocar `catalogo.json` e `fotos.json`. Os dois são gerados a partir do PDF da revista.
+  - 4 itens estão sem foto: 171353, 242526 e 242220 (pág. 29 da revista 15/2026 veio com defeito no PDF) e 102416 (sem foto legível).
+- **Novo ciclo:** basta trocar `catalogo.json` e `fotos.json`. Os dois são gerados juntando o PDF da revista nova com as revistas anteriores, então nenhum produto antigo some.
